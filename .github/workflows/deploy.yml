@@ -32,6 +32,8 @@ jobs:
         run: npm ci
 
       - name: Build production bundle
+        env:
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
         run: npm run build
 
       - name: Upload Pages artifact
