@@ -33,6 +33,7 @@ interface AshaDashboardScreenProps {
   onToggleVisitStatus: (id: string) => void;
   onGrantConsent: (motherId: string) => void;
   onAddFollowUp: (record: Omit<FollowUpRecord, 'id'>) => void;
+  userSlot?: React.ReactNode;
 }
 
 type AshaTab = 'requests' | 'mothers' | 'visits' | 'followups';
@@ -51,6 +52,7 @@ export const AshaDashboardScreen: React.FC<AshaDashboardScreenProps> = ({
   onToggleVisitStatus,
   onGrantConsent,
   onAddFollowUp,
+  userSlot,
 }) => {
   const t = LOCALES[language];
   const [activeTab, setActiveTab] = useState<AshaTab>('requests');
@@ -126,6 +128,7 @@ export const AshaDashboardScreen: React.FC<AshaDashboardScreenProps> = ({
         language={language}
         onChangeLanguage={onChangeLanguage}
         onSwitchDuty={onSwitchDuty}
+        userSlot={userSlot}
       />
 
       {/* Simple Summary Pill Strip */}

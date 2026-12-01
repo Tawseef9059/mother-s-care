@@ -1,8 +1,8 @@
 import React from 'react';
 import { HeartHandshake, UserRound } from 'lucide-react';
-import entryBg from '../assets/entry-bg.jpg';
 import { LOCALES } from '../data/locales';
 import { DutyRole, LanguageCode } from '../types';
+import { HeroGlowBackground } from './HeroGlowBackground';
 import { MotherCareOrb } from './MotherCareOrb';
 
 interface EntryScreenProps {
@@ -15,10 +15,10 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({ language, onSelectDuty
 
   return (
     <main
-      className="entry-screen entry-screen-bg"
-      style={{ backgroundImage: `url(${entryBg})` }}
+      className="entry-screen entry-screen-hero"
       aria-label="MotherCare Voice Entry"
     >
+      <HeroGlowBackground />
       <div className="entry-orb-wrap">
         <MotherCareOrb className="entry-orb" state="idle" variant="radial">
           <h1 className="entry-orb-title">{t.brandName}</h1>

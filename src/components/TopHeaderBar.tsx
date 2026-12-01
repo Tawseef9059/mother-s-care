@@ -10,6 +10,7 @@ interface TopHeaderBarProps {
   language: LanguageCode;
   onChangeLanguage: (lang: LanguageCode) => void;
   onSwitchDuty: () => void;
+  userSlot?: React.ReactNode;
 }
 
 export const TopHeaderBar: React.FC<TopHeaderBarProps> = ({
@@ -18,6 +19,7 @@ export const TopHeaderBar: React.FC<TopHeaderBarProps> = ({
   language,
   onChangeLanguage,
   onSwitchDuty,
+  userSlot,
 }) => {
   const t = LOCALES[language];
 
@@ -77,6 +79,8 @@ export const TopHeaderBar: React.FC<TopHeaderBarProps> = ({
           <ArrowLeftRight size={13} />
           <span>{t.switchDuty}</span>
         </button>
+
+        {userSlot}
       </div>
     </header>
   );

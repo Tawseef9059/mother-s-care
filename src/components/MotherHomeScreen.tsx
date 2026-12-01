@@ -16,6 +16,7 @@ interface MotherHomeScreenProps {
   onOpenVoice: () => void;
   onAddDocument: (doc: Omit<MedicalDocument, 'id'>) => void;
   onToggleAppointment: (appointmentId: string) => void;
+  userSlot?: React.ReactNode;
 }
 
 export const MotherHomeScreen: React.FC<MotherHomeScreenProps> = ({
@@ -26,6 +27,7 @@ export const MotherHomeScreen: React.FC<MotherHomeScreenProps> = ({
   onOpenVoice,
   onAddDocument,
   onToggleAppointment,
+  userSlot,
 }) => {
   const t = LOCALES[language];
   const [showRecordsModal, setShowRecordsModal] = useState(false);
@@ -51,6 +53,7 @@ export const MotherHomeScreen: React.FC<MotherHomeScreenProps> = ({
         language={language}
         onChangeLanguage={onChangeLanguage}
         onSwitchDuty={onSwitchDuty}
+        userSlot={userSlot}
       />
 
       {/* 2. Large Vertically Oriented Rounded Healthcare Card (Wireframe 2) */}
