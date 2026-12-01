@@ -180,6 +180,12 @@ button {
   padding: clamp(28px, 6vh, 52px) 22px clamp(32px, 6vh, 48px);
 }
 
+.entry-screen-bg {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 .entry-orb-wrap {
   flex: 1;
   display: flex;
@@ -343,8 +349,9 @@ button {
   margin: 0;
   font-size: 0.96rem;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: rgba(255, 250, 245, 0.9);
   letter-spacing: 0.01em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
 }
 
 .entry-duty-buttons {

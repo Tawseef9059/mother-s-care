@@ -1,5 +1,6 @@
 import React from 'react';
 import { HeartHandshake, UserRound } from 'lucide-react';
+import entryBg from '../assets/entry-bg.jpg';
 import { LOCALES } from '../data/locales';
 import { DutyRole, LanguageCode } from '../types';
 import { MotherCareOrb } from './MotherCareOrb';
@@ -13,7 +14,11 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({ language, onSelectDuty
   const t = LOCALES[language];
 
   return (
-    <main className="entry-screen" aria-label="MotherCare Voice Entry">
+    <main
+      className="entry-screen entry-screen-bg"
+      style={{ backgroundImage: `url(${entryBg})` }}
+      aria-label="MotherCare Voice Entry"
+    >
       <div className="entry-orb-wrap">
         <MotherCareOrb className="entry-orb" state="idle" variant="radial">
           <h1 className="entry-orb-title">{t.brandName}</h1>
