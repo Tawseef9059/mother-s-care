@@ -1,0 +1,11 @@
+node_modules
+dist
+.git
+.env
+.env.local
+*.local
+tsconfig.tsbuildinfo
+"Crimson Ember Energy Orb.png"
+"Glowing Orb in the Womb - Copy.png"
+"Glowing Orb in the Womb.png"
+"WhatsApp Image 2026-11-30 at 11.08.58 PM.jpeg"

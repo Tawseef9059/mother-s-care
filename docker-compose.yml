@@ -1,0 +1,12 @@
+services:
+  mothercare-voice:
+    build:
+      context: .
+      args:
+        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY:-}
+    ports:
+      - "4173:4173"
+    env_file:
+      - .env
+      - .env.local
+    restart: unless-stopped

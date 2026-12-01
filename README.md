@@ -32,3 +32,14 @@ A mobile-first, multilingual, voice-first maternal healthcare platform designed 
 The included workflow (`.github/workflows/deploy.yml`) automatically builds `dist/` and deploys to GitHub Pages on every push to `main`.
 
 > **Note:** GitHub Pages hosts static files only, so `/api/tts` and `/api/ai` server middleware are not active on static Pages hosting—the static site automatically uses its built-in browser speech and offline guidance fallback unless connected to a backend/serverless proxy.
+
+## Docker
+
+Run the full app (including `/api/tts` and `/api/ai` proxy endpoints) in Docker:
+
+```bash
+docker compose up --build
+```
+
+Then open `http://localhost:4173`.
+
