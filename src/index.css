@@ -783,6 +783,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
   align-items: center;
   justify-content: center;
   gap: 8px;
+  pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
   letter-spacing: -0.02em;
