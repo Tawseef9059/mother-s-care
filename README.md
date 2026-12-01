@@ -44,4 +44,4 @@ docker compose up --build
 Then open `http://localhost:4173`.
 
 
-```Live link: https://mothercarevoice.space-z.ai/
+[Mothercare Voice](https://mothercarevoice.space-z.ai/)
