@@ -2,6 +2,7 @@ import React from 'react';
 import { HeartHandshake, UserRound } from 'lucide-react';
 import { LOCALES } from '../data/locales';
 import { DutyRole, LanguageCode } from '../types';
+import { GlassDutyButton } from './GlassDutyButton';
 import { HeroGlowBackground } from './HeroGlowBackground';
 import { MotherCareOrb } from './MotherCareOrb';
 
@@ -31,23 +32,21 @@ export const EntryScreen: React.FC<EntryScreenProps> = ({ language, onSelectDuty
         </p>
 
         <div className="entry-duty-buttons">
-          <button
-            type="button"
-            className="duty-btn duty-btn-mother"
+          <GlassDutyButton
+            accent="crimson"
+            icon={<UserRound size={18} strokeWidth={2.3} />}
             onClick={() => onSelectDuty('mother')}
           >
-            <UserRound size={19} strokeWidth={2.3} />
-            <span>{t.motherRole}</span>
-          </button>
+            {t.motherRole}
+          </GlassDutyButton>
 
-          <button
-            type="button"
-            className="duty-btn duty-btn-asha"
+          <GlassDutyButton
+            accent="neutral"
+            icon={<HeartHandshake size={18} strokeWidth={2.3} />}
             onClick={() => onSelectDuty('asha')}
           >
-            <HeartHandshake size={19} strokeWidth={2.3} />
-            <span>{t.ashaRole}</span>
-          </button>
+            {t.ashaRole}
+          </GlassDutyButton>
         </div>
       </section>
     </main>
