@@ -31,6 +31,7 @@ interface AshaDashboardScreenProps {
   followUps: FollowUpRecord[];
   onUpdateRequestStatus: (id: string, status: AssistanceRequest['status']) => void;
   onToggleVisitStatus: (id: string) => void;
+  onAddHomeVisit: (visit: Omit<HomeVisit, 'id'>) => void;
   onGrantConsent: (motherId: string) => void;
   onAddFollowUp: (record: Omit<FollowUpRecord, 'id'>) => void;
   userSlot?: React.ReactNode;
@@ -50,6 +51,7 @@ export const AshaDashboardScreen: React.FC<AshaDashboardScreenProps> = ({
   followUps,
   onUpdateRequestStatus,
   onToggleVisitStatus,
+  onAddHomeVisit,
   onGrantConsent,
   onAddFollowUp,
   userSlot,
@@ -71,6 +73,13 @@ export const AshaDashboardScreen: React.FC<AshaDashboardScreenProps> = ({
   const [fuIron, setFuIron] = useState('30');
   const [fuNotes, setFuNotes] = useState('');
   const [fuNextDate, setFuNextDate] = useState('12 Dec 2026');
+
+  // Schedule home visit form state
+  const [showVisitForm, setShowVisitForm] = useState(false);
+  const [visitMotherId, setVisitMotherId] = useState(mothers[0]?.id ?? '');
+  const [visitDate, setVisitDate] = useState('Tomorrow');
+  const [visitTime, setVisitTime] = useState('10:30 AM');
+  const [visitPurpose, setVisitPurpose] = useState('');
 
   const selectedMother = mothers.find((m) => m.id === selectedMotherId) ?? null;
   const openRequestsCount = requests.filter((r) => r.status !== 'visited').length;
@@ -118,6 +127,25 @@ export const AshaDashboardScreen: React.FC<AshaDashboardScreenProps> = ({
 
     setFuNotes('');
     setShowFollowUpForm(false);
+  };
+
+  const handleCreateVisit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = mothers.find((m) => m.id === visitMotherId);
+    if (!target) return;
+
+    onAddHomeVisit({
+      motherId: target.id,
+      motherName: target.name,
+      village: target.village,
+      scheduledDate: visitDate.trim() || 'Tomorrow',
+      scheduledTime: visitTime.trim() || '10:30 AM',
+      purpose: visitPurpose.trim() || 'Routine maternal health & nutrition check-in',
+      status: 'upcoming',
+    });
+
+    setVisitPurpose('');
+    setShowVisitForm(false);
   };
 
   return (
@@ -316,6 +344,55 @@ export const AshaDashboardScreen: React.FC<AshaDashboardScreenProps> = ({
       {/* 3. Upcoming Home Visits & Appointment Tracking */}
       {activeTab === 'visits' && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => setShowVisitForm((prev) => !prev)}
+          >
+            <ClipboardPlus size={17} />
+            <span>{showVisitForm ? 'Close Visit Form' : 'Schedule Home Visit'}</span>
+          </button>
+
+          {showVisitForm && (
+            <form className="asha-card" onSubmit={handleCreateVisit}>
+              <strong style={{ fontSize: '0.92rem' }}>Schedule Home Visit</strong>
+              <select
+                className="input-field"
+                value={visitMotherId}
+                onChange={(e) => setVisitMotherId(e.target.value)}
+              >
+                {mothers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} ({m.village})
+                  </option>
+                ))}
+              </select>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <input
+                  className="input-field"
+                  placeholder="Date (e.g. Fri, 04 Dec)"
+                  value={visitDate}
+                  onChange={(e) => setVisitDate(e.target.value)}
+                />
+                <input
+                  className="input-field"
+                  placeholder="Time (e.g. 10:30 AM)"
+                  value={visitTime}
+                  onChange={(e) => setVisitTime(e.target.value)}
+                />
+              </div>
+              <input
+                className="input-field"
+                placeholder="Purpose (e.g. BP & iron tablet refill)"
+                value={visitPurpose}
+                onChange={(e) => setVisitPurpose(e.target.value)}
+              />
+              <button type="submit" className="primary-btn">
+                Save Home Visit
+              </button>
+            </form>
+          )}
+
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', paddingLeft: 4 }}>
             Upcoming Home Visits
           </div>

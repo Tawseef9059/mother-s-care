@@ -290,6 +290,14 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
               <p style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--brand-crimson)' }}>
                 {t.voiceGreeting}
               </p>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={beginListening}
+              >
+                <Mic size={15} />
+                <span>Speak Now</span>
+              </button>
             </div>
           )}
 

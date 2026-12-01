@@ -11,6 +11,7 @@ import { TopHeaderBar } from './TopHeaderBar';
 interface MotherHomeScreenProps {
   mother: MotherProfile;
   language: LanguageCode;
+  ashaRequested?: boolean;
   onChangeLanguage: (lang: LanguageCode) => void;
   onSwitchDuty: () => void;
   onOpenVoice: () => void;
@@ -22,6 +23,7 @@ interface MotherHomeScreenProps {
 export const MotherHomeScreen: React.FC<MotherHomeScreenProps> = ({
   mother,
   language,
+  ashaRequested = false,
   onChangeLanguage,
   onSwitchDuty,
   onOpenVoice,
@@ -206,7 +208,9 @@ export const MotherHomeScreen: React.FC<MotherHomeScreenProps> = ({
             </span>
           </MotherCareOrb>
         </button>
-        <p className="mic-caption">{t.tapToSpeak}</p>
+        <p className="mic-caption">
+          {ashaRequested ? t.ashaHelpRequested : t.tapToSpeak}
+        </p>
       </div>
 
       {showRecordsModal && (

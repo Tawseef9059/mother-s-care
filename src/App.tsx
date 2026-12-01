@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { Show, UserButton } from '@clerk/react';
 import { AshaDashboardScreen } from './components/AshaDashboardScreen';
-import { AuthGateScreen } from './components/AuthGateScreen';
 import { EntryScreen } from './components/EntryScreen';
 import { MotherHomeScreen } from './components/MotherHomeScreen';
 import { VoiceAssistantModal } from './components/VoiceAssistantModal';
@@ -21,11 +19,7 @@ import {
   MotherProfile,
 } from './types';
 
-interface AppProps {
-  clerkEnabled: boolean;
-}
-
-export function App({ clerkEnabled }: AppProps) {
+export function App() {
   const [duty, setDuty] = useState<DutyRole>('entry');
   const [language, setLanguage] = useState<LanguageCode>('en');
   const [mothers, setMothers] = useState<MotherProfile[]>(INITIAL_MOTHERS);
@@ -133,6 +127,14 @@ export function App({ clerkEnabled }: AppProps) {
     );
   };
 
+  const handleAddHomeVisit = (visit: Omit<HomeVisit, 'id'>) => {
+    const created: HomeVisit = {
+      ...visit,
+      id: `hv-${Date.now()}`,
+    };
+    setVisits((prev) => [created, ...prev]);
+  };
+
   return (
     <div className="app-viewport">
       <div className="mobile-shell">
@@ -140,57 +142,35 @@ export function App({ clerkEnabled }: AppProps) {
           <EntryScreen language={language} onSelectDuty={setDuty} />
         )}
 
-        {duty !== 'entry' && clerkEnabled && (
-          <>
-            <Show when="signed-out">
-              <AuthGateScreen
-                duty={duty}
-                language={language}
-                clerkEnabled={clerkEnabled}
-                onBack={() => setDuty('entry')}
-              />
-            </Show>
-
-            <Show when="signed-in">
-              {duty === 'mother' && (
-                <MotherHomeScreen
-                  mother={activeMother}
-                  language={language}
-                  onChangeLanguage={setLanguage}
-                  onSwitchDuty={() => setDuty('entry')}
-                  onOpenVoice={() => setVoiceOpen(true)}
-                  onAddDocument={handleAddDocument}
-                  onToggleAppointment={handleToggleAppointment}
-                  userSlot={<UserButton />}
-                />
-              )}
-
-              {duty === 'asha' && (
-                <AshaDashboardScreen
-                  language={language}
-                  onChangeLanguage={setLanguage}
-                  onSwitchDuty={() => setDuty('entry')}
-                  mothers={mothers}
-                  requests={requests}
-                  visits={visits}
-                  followUps={followUps}
-                  onUpdateRequestStatus={handleUpdateRequestStatus}
-                  onToggleVisitStatus={handleToggleVisitStatus}
-                  onGrantConsent={handleGrantConsent}
-                  onAddFollowUp={handleAddFollowUp}
-                  userSlot={<UserButton />}
-                />
-              )}
-            </Show>
-          </>
+        {duty === 'mother' && (
+          <MotherHomeScreen
+            mother={activeMother}
+            language={language}
+            ashaRequested={requests.some(
+              (r) => r.motherId === activeMother.id && r.status !== 'visited'
+            )}
+            onChangeLanguage={setLanguage}
+            onSwitchDuty={() => setDuty('entry')}
+            onOpenVoice={() => setVoiceOpen(true)}
+            onAddDocument={handleAddDocument}
+            onToggleAppointment={handleToggleAppointment}
+          />
         )}
 
-        {duty !== 'entry' && !clerkEnabled && (
-          <AuthGateScreen
-            duty={duty}
+        {duty === 'asha' && (
+          <AshaDashboardScreen
             language={language}
-            clerkEnabled={false}
-            onBack={() => setDuty('entry')}
+            onChangeLanguage={setLanguage}
+            onSwitchDuty={() => setDuty('entry')}
+            mothers={mothers}
+            requests={requests}
+            visits={visits}
+            followUps={followUps}
+            onUpdateRequestStatus={handleUpdateRequestStatus}
+            onToggleVisitStatus={handleToggleVisitStatus}
+            onAddHomeVisit={handleAddHomeVisit}
+            onGrantConsent={handleGrantConsent}
+            onAddFollowUp={handleAddFollowUp}
           />
         )}
 
