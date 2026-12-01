@@ -1,5 +1,6 @@
 import { LANGUAGES } from '../data/locales';
 import { LanguageCode } from '../types';
+import { attachElementAudioMeter, AudioMeterHandle } from './audioLevelService';
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -31,6 +32,8 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionInstanceLike;
 let activeAudio: HTMLAudioElement | null = null;
 let activeAudioUrl: string | null = null;
 let activeTtsAbort: AbortController | null = null;
+let activeAudioMeter: AudioMeterHandle | null = null;
+let activeFallbackPulseTimer: number | null = null;
 let speechGeneration = 0;
 
 function getRecognitionCtor(): SpeechRecognitionCtor | null {
@@ -58,6 +61,14 @@ function cleanupActiveAudio(): void {
     activeTtsAbort.abort();
     activeTtsAbort = null;
   }
+  if (activeAudioMeter) {
+    activeAudioMeter.stop();
+    activeAudioMeter = null;
+  }
+  if (activeFallbackPulseTimer !== null) {
+    window.clearInterval(activeFallbackPulseTimer);
+    activeFallbackPulseTimer = null;
+  }
   if (activeAudio) {
     activeAudio.onplay = null;
     activeAudio.onended = null;
@@ -79,7 +90,7 @@ function speakWithBrowserFallback(
   text: string,
   lang: LanguageCode,
   generationId: number,
-  callbacks?: { onStart?: () => void; onEnd?: () => void }
+  callbacks?: { onStart?: () => void; onEnd?: () => void; onLevel?: (level: number) => void }
 ): void {
   if (!isSpeechSynthesisSupported()) {
     callbacks?.onEnd?.();
@@ -103,13 +114,30 @@ function speakWithBrowserFallback(
     }
 
     utterance.onstart = () => {
-      if (generationId === speechGeneration) callbacks?.onStart?.();
+      if (generationId !== speechGeneration) return;
+      callbacks?.onStart?.();
+      if (callbacks?.onLevel) {
+        let phase = 0;
+        activeFallbackPulseTimer = window.setInterval(() => {
+          phase += 0.45;
+          const synthetic = 0.25 + 0.35 * Math.abs(Math.sin(phase));
+          callbacks.onLevel?.(synthetic);
+        }, 70);
+      }
     };
     utterance.onend = () => {
-      if (generationId === speechGeneration) callbacks?.onEnd?.();
+      if (generationId === speechGeneration) {
+        cleanupActiveAudio();
+        callbacks?.onLevel?.(0);
+        callbacks?.onEnd?.();
+      }
     };
     utterance.onerror = () => {
-      if (generationId === speechGeneration) callbacks?.onEnd?.();
+      if (generationId === speechGeneration) {
+        cleanupActiveAudio();
+        callbacks?.onLevel?.(0);
+        callbacks?.onEnd?.();
+      }
     };
 
     window.speechSynthesis.speak(utterance);
@@ -125,7 +153,7 @@ function speakWithBrowserFallback(
 export function speakText(
   text: string,
   lang: LanguageCode,
-  callbacks?: { onStart?: () => void; onEnd?: () => void }
+  callbacks?: { onStart?: () => void; onEnd?: () => void; onLevel?: (level: number) => void }
 ): void {
   stopSpeaking();
   const generationId = ++speechGeneration;
@@ -155,12 +183,17 @@ export function speakText(
       activeAudioUrl = objectUrl;
       activeAudio = audio;
 
+      if (callbacks?.onLevel) {
+        activeAudioMeter = attachElementAudioMeter(audio, callbacks.onLevel);
+      }
+
       audio.onplay = () => {
         if (generationId === speechGeneration) callbacks?.onStart?.();
       };
       audio.onended = () => {
         if (generationId === speechGeneration) {
           cleanupActiveAudio();
+          callbacks?.onLevel?.(0);
           callbacks?.onEnd?.();
         }
       };

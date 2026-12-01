@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { LOCALES } from '../data/locales';
 import { generateMotherCareResponse } from '../services/aiAssistantService';
+import { AudioMeterHandle, startMicAudioMeter } from '../services/audioLevelService';
 import {
   isSpeechRecognitionSupported,
   RecognitionController,
@@ -18,7 +19,7 @@ import {
   stopSpeaking,
 } from '../services/speechService';
 import { LanguageCode, MotherProfile, VoicePhase } from '../types';
-import { MotherCareOrb } from './MotherCareOrb';
+import { MotherCareOrb, OrbVoiceState } from './MotherCareOrb';
 
 interface VoiceAssistantModalProps {
   mother: MotherProfile;
@@ -42,18 +43,39 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
   const [replyText, setReplyText] = useState('');
   const [replyUrgency, setReplyUrgency] = useState<'routine' | 'priority' | 'urgent'>('routine');
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+  const [voiceLevel, setVoiceLevel] = useState(0);
+  const [previewState, setPreviewState] = useState<
+    'auto' | 'idle' | 'listening' | 'thinking' | 'speaking'
+  >('auto');
   const [micNote, setMicNote] = useState('');
   const [ashaNotified, setAshaNotified] = useState(false);
 
   const recognitionRef = useRef<RecognitionController | null>(null);
+  const micMeterRef = useRef<AudioMeterHandle | null>(null);
   const mountedRef = useRef(true);
+
+  const stopMicMeter = () => {
+    micMeterRef.current?.stop();
+    micMeterRef.current = null;
+  };
 
   const beginListening = () => {
     stopSpeaking();
+    stopMicMeter();
     recognitionRef.current?.stop();
     setMicNote('');
     setRecognizedText('');
     setPhase('listening');
+
+    void startMicAudioMeter((lvl) => {
+      if (mountedRef.current) setVoiceLevel(lvl);
+    }).then((handle) => {
+      if (!mountedRef.current) {
+        handle?.stop();
+        return;
+      }
+      micMeterRef.current = handle;
+    });
 
     if (!isSpeechRecognitionSupported()) {
       setMicNote('Voice typing is unavailable in this browser — tap a question below or type.');
@@ -68,11 +90,13 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
       },
       onFinal: (finalText) => {
         if (!mountedRef.current) return;
+        stopMicMeter();
         setRecognizedText(finalText);
         setPhase('confirming');
       },
       onError: (reason) => {
         if (!mountedRef.current) return;
+        stopMicMeter();
         if (reason === 'not-allowed' || reason === 'service-not-allowed') {
           setMicNote('Microphone permission was denied. You can still type or tap a question.');
         } else {
@@ -82,6 +106,7 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
       },
       onEnd: () => {
         if (!mountedRef.current) return;
+        stopMicMeter();
         setPhase((current) => (current === 'listening' ? 'confirming' : current));
       },
     });
@@ -104,9 +129,13 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
           fallbackTimer = undefined;
         }
       },
+      onLevel: (lvl) => {
+        if (mountedRef.current) setVoiceLevel(lvl);
+      },
       onEnd: () => {
         if (!mountedRef.current) return;
         setIsAudioPlaying(false);
+        setVoiceLevel(0);
         beginListening();
       },
     });
@@ -126,6 +155,7 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
     return () => {
       mountedRef.current = false;
       if (fallbackTimer) window.clearTimeout(fallbackTimer);
+      stopMicMeter();
       recognitionRef.current?.stop();
       stopSpeaking();
     };
@@ -136,6 +166,7 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
     const clean = queryText.trim();
     if (!clean) return;
     stopSpeaking();
+    stopMicMeter();
     recognitionRef.current?.stop();
     setRecognizedText(clean);
     setPhase('processing');
@@ -152,13 +183,20 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
       onStart: () => {
         if (mountedRef.current) setIsAudioPlaying(true);
       },
+      onLevel: (lvl) => {
+        if (mountedRef.current) setVoiceLevel(lvl);
+      },
       onEnd: () => {
-        if (mountedRef.current) setIsAudioPlaying(false);
+        if (mountedRef.current) {
+          setIsAudioPlaying(false);
+          setVoiceLevel(0);
+        }
       },
     });
   };
 
   const handleClose = () => {
+    stopMicMeter();
     recognitionRef.current?.stop();
     stopSpeaking();
     onClose();
@@ -170,15 +208,23 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
       `Mother (${mother.name}, Week ${mother.pregnancyWeek}) requested ASHA assistance.`;
     onRequestAshaHelp(summary, replyUrgency === 'urgent' ? 'urgent' : 'priority');
     setAshaNotified(true);
-    speakText(t.ashaHelpRequested, language);
+    speakText(t.ashaHelpRequested, language, {
+      onLevel: (lvl) => {
+        if (mountedRef.current) setVoiceLevel(lvl);
+      },
+    });
   };
 
-  const orbVisualState =
-    phase === 'listening' || isAudioPlaying
+  const liveOrbState: OrbVoiceState = isAudioPlaying
+    ? 'speaking'
+    : phase === 'listening'
       ? 'listening'
       : phase === 'processing'
-        ? 'processing'
+        ? 'thinking'
         : 'idle';
+
+  const effectiveOrbState: OrbVoiceState =
+    previewState === 'auto' ? liveOrbState : previewState;
 
   return (
     <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label={t.voiceReplyLabel}>
@@ -201,13 +247,13 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
         </div>
 
         <div className="sheet-body" style={{ alignItems: 'center', textAlign: 'center' }}>
-          {/* Visual Orb Indicator */}
-          <div style={{ padding: '6px 0' }}>
-            <MotherCareOrb state={orbVisualState}>
+          {/* Deep black stage for the fiery screen-blended Voice Orb */}
+          <div className="voice-orb-stage">
+            <MotherCareOrb state={effectiveOrbState} voiceLevel={voiceLevel}>
               <div
                 style={{
-                  width: 112,
-                  height: 112,
+                  width: 116,
+                  height: 116,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -215,9 +261,28 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
                   zIndex: 2,
                 }}
               >
-                <Mic size={36} color="#FFFDFB" />
+                <Mic size={34} color="#FFFDFB" />
               </div>
             </MotherCareOrb>
+          </div>
+
+          {/* State Preview Toggles */}
+          <div className="orb-preview-controls" role="group" aria-label="Voice orb state preview">
+            {(['idle', 'listening', 'thinking', 'speaking'] as const).map((st) => {
+              const active = effectiveOrbState === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  className={`orb-state-pill ${active ? 'active' : ''}`}
+                  onClick={() =>
+                    setPreviewState((cur) => (cur === st ? 'auto' : st))
+                  }
+                >
+                  {st.charAt(0).toUpperCase() + st.slice(1)}
+                </button>
+              );
+            })}
           </div>
 
           {phase === 'greeting' && (
